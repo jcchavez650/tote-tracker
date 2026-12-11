@@ -101,6 +101,14 @@ export const STRINGS = {
     'detail.noItemsDetected': 'No items detected in this photo',
     'detail.saveItems': 'Save {n} item{s}',
     'detail.discard': 'Discard',
+    'detail.pasteList': '📋 Paste a list (from the Claude app)',
+    'detail.pasteHint': 'In the Claude app, attach a photo of this tote and send the prompt below. Then paste Claude’s answer here — one item per line.',
+    'detail.pastePlaceholder': '2x sleeping bag - green\nTent (blue, REI)\nCamping lantern x3',
+    'detail.copyPrompt': '⎘ Copy prompt for Claude',
+    'detail.promptCopied': '✓ Prompt copied',
+    'detail.reviewList': 'Review items',
+    'detail.pasteEmpty': 'No items found — put one item per line.',
+    'detail.claudePrompt': 'List every item you can see in this photo of a storage tote, one per line, in this format: "quantity x item name - optional notes (color, size, brand)". Reply with only the list.',
 
     // Admin
     'admin.title': 'User Management',
@@ -246,6 +254,14 @@ export const STRINGS = {
     'detail.noItemsDetected': 'No se detectaron artículos en esta foto',
     'detail.saveItems': 'Guardar {n} artículo{s}',
     'detail.discard': 'Descartar',
+    'detail.pasteList': '📋 Pegar una lista (de la app de Claude)',
+    'detail.pasteHint': 'En la app de Claude, adjunta una foto de esta caja y envía la indicación de abajo. Luego pega aquí la respuesta de Claude — un artículo por línea.',
+    'detail.pastePlaceholder': '2x saco de dormir - verde\nTienda (azul, REI)\nLinterna x3',
+    'detail.copyPrompt': '⎘ Copiar indicación para Claude',
+    'detail.promptCopied': '✓ Indicación copiada',
+    'detail.reviewList': 'Revisar artículos',
+    'detail.pasteEmpty': 'No se encontraron artículos — escribe uno por línea.',
+    'detail.claudePrompt': 'Enumera cada artículo que veas en esta foto de una caja de almacenamiento, uno por línea, con este formato: "cantidad x nombre del artículo - notas opcionales (color, tamaño, marca)". Responde solo con la lista.',
 
     // Admin
     'admin.title': 'Gestión de Usuarios',

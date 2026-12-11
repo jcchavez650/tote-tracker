@@ -1,5 +1,11 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
+// Identifies items in a tote photo. Works with either provider:
+//   ANTHROPIC_API_KEY  → Claude   (optional ANTHROPIC_MODEL, default claude-sonnet-5)
+//   GEMINI_API_KEY     → Gemini   (optional GEMINI_MODEL,   default gemini-flash-latest)
+// If both are set, Claude is used unless AI_PROVIDER=gemini.
+// Returns detected items for review — nothing is saved here.
+
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -30,11 +36,74 @@ function sanitize(raw: unknown) {
     .filter((it) => it.name);
 }
 
+// Pull the item array out of model text (bare array, {items:[...]}, or array inside prose)
+function extractItems(text: string) {
+  try {
+    const parsed = JSON.parse(text);
+    if (Array.isArray(parsed)) return sanitize(parsed);
+    if (parsed && Array.isArray(parsed.items)) return sanitize(parsed.items);
+  } catch { /* fall through to regex */ }
+  const m = text.match(/\[[\s\S]*\]/);
+  if (m) { try { return sanitize(JSON.parse(m[0])); } catch { /* ignore */ } }
+  return [];
+}
+
+function errorMessage(provider: string, status: number, detail: string) {
+  const who = provider === 'gemini' ? 'GEMINI_API_KEY' : 'ANTHROPIC_API_KEY';
+  if (status === 401 || (status === 400 && /api key/i.test(detail))) return `AI request rejected — the ${who} is invalid or revoked`;
+  if (status === 403) return 'AI request forbidden — check the API key permissions';
+  if (status === 404) return 'AI model unavailable — check the configured model name';
+  if (status === 429) return 'AI is rate-limited or out of quota/credit — try again shortly';
+  if (status >= 500) return 'AI service is temporarily unavailable — try again shortly';
+  if (status === 400) return 'AI could not read this image — it may be too large or an unsupported format';
+  return 'AI analysis failed — please try again';
+}
+
+async function callClaude(apiKey: string, image: string, mediaType: string) {
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({
+      model: Deno.env.get('ANTHROPIC_MODEL') || 'claude-sonnet-5',
+      max_tokens: 1024,
+      messages: [{ role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: mediaType, data: image } },
+        { type: 'text', text: PROMPT },
+      ] }],
+    }),
+  });
+  if (!resp.ok) return { error: errorMessage('anthropic', resp.status, await resp.text()) };
+  const data = await resp.json();
+  const text = (data?.content ?? []).map((b: { text?: string }) => b.text ?? '').join('');
+  return { items: extractItems(text) };
+}
+
+async function callGemini(apiKey: string, image: string, mediaType: string) {
+  const model = Deno.env.get('GEMINI_MODEL') || 'gemini-flash-latest';
+  const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [
+        { inline_data: { mime_type: mediaType, data: image } },
+        { text: PROMPT },
+      ] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
+    }),
+  });
+  if (!resp.ok) return { error: errorMessage('gemini', resp.status, await resp.text()) };
+  const data = await resp.json();
+  const parts = data?.candidates?.[0]?.content?.parts ?? [];
+  const text = parts.map((p: { text?: string }) => p.text ?? '').join('');
+  return { items: extractItems(text) };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) return json({ error: 'Authentication required' }, 401);
+
     const url = Deno.env.get('SUPABASE_URL')!;
     const anon = Deno.env.get('SUPABASE_ANON_KEY')!;
     const caller = createClient(url, anon, { global: { headers: { Authorization: authHeader } } });
@@ -43,43 +112,29 @@ Deno.serve(async (req) => {
     const { data: prof } = await caller.from('profiles').select('role').eq('id', user.id).single();
     if (!['editor', 'admin'].includes(prof?.role)) return json({ error: 'Editor or admin access required' }, 403);
 
-    const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
-    if (!apiKey) return json({ error: 'AI is not configured — set ANTHROPIC_API_KEY on the server' }, 500);
+    const anthropicKey = Deno.env.get('ANTHROPIC_API_KEY');
+    const geminiKey = Deno.env.get('GEMINI_API_KEY');
+    const pref = (Deno.env.get('AI_PROVIDER') || '').toLowerCase();
+    const provider =
+      pref === 'gemini' && geminiKey ? 'gemini'
+      : pref === 'anthropic' && anthropicKey ? 'anthropic'
+      : anthropicKey ? 'anthropic'
+      : geminiKey ? 'gemini'
+      : null;
+    if (!provider) {
+      return json({ error: 'AI is not configured — add GEMINI_API_KEY (free tier) or ANTHROPIC_API_KEY in Supabase → Edge Functions → Secrets' }, 500);
+    }
 
     const { image_base64, media_type } = await req.json();
     if (!image_base64) return json({ error: 'No image provided' }, 400);
+    const mediaType = media_type || 'image/jpeg';
 
-    const resp = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({
-        model: Deno.env.get('ANTHROPIC_MODEL') || 'claude-sonnet-5',
-        max_tokens: 1024,
-        messages: [{ role: 'user', content: [
-          { type: 'image', source: { type: 'base64', media_type: media_type || 'image/jpeg', data: image_base64 } },
-          { type: 'text', text: PROMPT },
-        ] }],
-      }),
-    });
+    const result = provider === 'gemini'
+      ? await callGemini(geminiKey!, image_base64, mediaType)
+      : await callClaude(anthropicKey!, image_base64, mediaType);
 
-    if (!resp.ok) {
-      const status = resp.status;
-      let msg = 'AI analysis failed — please try again';
-      if (status === 401) msg = 'AI request rejected — the ANTHROPIC_API_KEY is invalid or revoked';
-      else if (status === 403) msg = 'AI request forbidden — check the API key permissions';
-      else if (status === 404) msg = 'AI model unavailable — check the configured model name';
-      else if (status === 429) msg = 'AI is rate-limited or out of credit — try again shortly';
-      else if (status >= 500) msg = 'AI service is temporarily unavailable — try again shortly';
-      else if (status === 400) msg = 'AI could not read this image — it may be too large or an unsupported format';
-      return json({ error: msg }, 502);
-    }
-
-    const data = await resp.json();
-    const text = data?.content?.[0]?.text ?? '';
-    let items: unknown[] = [];
-    const m = text.match(/\[[\s\S]*\]/);
-    if (m) items = sanitize(JSON.parse(m[0]));
-    return json({ items });
+    if (result.error) return json({ error: result.error, provider }, 502);
+    return json({ items: result.items, provider });
   } catch (e) {
     return json({ error: String((e as Error)?.message ?? e) }, 502);
   }

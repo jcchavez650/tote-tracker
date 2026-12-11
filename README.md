@@ -33,5 +33,14 @@ Live at **https://jcchavez650.github.io/tote-tracker/**
 ## Supabase one-time setup
 1. **Authentication → Providers → Email:** turn **off** "Allow new users to sign up"
    (keeps it invite-only; the app creates accounts via Edge Functions).
-2. **Edge Functions → Secrets:** add `ANTHROPIC_API_KEY` for AI scanning
-   (optional `ANTHROPIC_MODEL`, defaults to `claude-sonnet-5`).
+2. **Edge Functions → Secrets:** add **one** AI key for photo scanning:
+   - `GEMINI_API_KEY` — Google Gemini, has a free tier (get a key at aistudio.google.com).
+     Optional `GEMINI_MODEL` (default `gemini-flash-latest`).
+   - `ANTHROPIC_API_KEY` — Claude (pay per use). Optional `ANTHROPIC_MODEL`
+     (default `claude-sonnet-5`).
+   - If both are set, Claude is used; set `AI_PROVIDER=gemini` to prefer Gemini.
+
+## No API key? Paste a list instead
+On any tote, tap **📋 Paste a list (from the Claude app)**: copy the suggested prompt,
+send it with a photo in the Claude app (your normal subscription), and paste Claude's
+answer back. It opens the same review screen as the scanner, where you can edit and save.

@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useLang } from '../context/LangContext.jsx';
 import { supabase, fnUrl, SUPABASE_ANON_KEY, shareLink } from '../lib/supabase.js';
 import LangToggle from '../components/LangToggle.jsx';
+import { parseItemList } from '../lib/parseItems.js';
 
 const ALL_TAGS = ['Garage', 'Kitchen', 'Bedroom', 'Office', 'Holiday', 'Tools', 'Clothes', 'Sports', 'Electronics', 'Other'];
 
@@ -23,6 +24,9 @@ export default function ToteDetail({ theme, onToggleTheme }) {
   const [uploading, setUploading] = useState(false);
   const [pendingScan, setPendingScan] = useState(null);
   const [savingScan, setSavingScan] = useState(false);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState('');
+  const [promptCopied, setPromptCopied] = useState(false);
   const [newItem, setNewItem] = useState('');
   const [dragOver, setDragOver] = useState(false);
   const [tab, setTab] = useState('items');
@@ -120,6 +124,24 @@ export default function ToteDetail({ theme, onToggleTheme }) {
     setPendingScan(p => ({ ...p, items: p.items.map(i => i._id === localId ? { ...i, ...patch } : i) }));
   }
   function cancelScan() { setPendingScan(null); }
+
+  // Paste-a-list import (e.g. a list the Claude app produced from a photo)
+  function reviewPastedList() {
+    const items = parseItemList(pasteText);
+    if (!items.length) { alert(t('detail.pasteEmpty')); return; }
+    setPendingScan({
+      items: items.map((it, idx) => ({ ...it, _id: `paste-${Date.now()}-${idx}` })),
+      blob: null,
+    });
+    setPasteOpen(false);
+    setPasteText('');
+  }
+
+  function copyClaudePrompt() {
+    navigator.clipboard.writeText(t('detail.claudePrompt'));
+    setPromptCopied(true);
+    setTimeout(() => setPromptCopied(false), 2000);
+  }
 
   async function confirmScan() {
     setSavingScan(true);
@@ -347,6 +369,33 @@ export default function ToteDetail({ theme, onToggleTheme }) {
                 </div>
                 <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }}
                   onChange={e => e.target.files[0] && analyzePhoto(e.target.files[0])} />
+
+                {!pasteOpen ? (
+                  <button className="btn btn-ghost btn-full" style={{ marginTop: 12 }} onClick={() => setPasteOpen(true)}>
+                    {t('detail.pasteList')}
+                  </button>
+                ) : (
+                  <div style={{ marginTop: 14 }}>
+                    <div className="detail-loc" style={{ marginBottom: 8, lineHeight: 1.45 }}>{t('detail.pasteHint')}</div>
+                    <button className="btn btn-ghost btn-sm btn-full" style={{ marginBottom: 8 }} onClick={copyClaudePrompt}>
+                      {promptCopied ? t('detail.promptCopied') : t('detail.copyPrompt')}
+                    </button>
+                    <textarea className="input input-full" rows={6} value={pasteText}
+                      placeholder={t('detail.pastePlaceholder')}
+                      onChange={e => setPasteText(e.target.value)}
+                      style={{ resize: 'vertical', fontFamily: 'inherit', lineHeight: 1.5, padding: '10px 14px' }} />
+                    <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                      <button className="btn btn-ghost btn-sm" style={{ flex: 1 }}
+                        onClick={() => { setPasteOpen(false); setPasteText(''); }}>
+                        {t('common.cancel')}
+                      </button>
+                      <button className="btn btn-primary btn-sm" style={{ flex: 1 }}
+                        disabled={!pasteText.trim()} onClick={reviewPastedList}>
+                        {t('detail.reviewList')}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </>
             )}
           </div>
