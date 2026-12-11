@@ -44,3 +44,10 @@ Live at **https://jcchavez650.github.io/tote-tracker/**
 On any tote, tap **📋 Paste a list (from the Claude app)**: copy the suggested prompt,
 send it with a photo in the Claude app (your normal subscription), and paste Claude's
 answer back. It opens the same review screen as the scanner, where you can edit and save.
+
+## Automatic USB backup (Windows)
+`tools/usb-backup/` is a small Windows tool that backs Tote Tracker up to a USB stick
+once a day, whenever the stick is plugged in (data, spreadsheet, and scan photos; keeps
+the last 30). It calls the `backup` Edge Function, authorized by a private key whose
+SHA-256 hash is stored in `public.backup_keys`. The committed script has a
+`__BACKUP_TOKEN__` placeholder — personal copies with a real key are never committed.

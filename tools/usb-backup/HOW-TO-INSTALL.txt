@@ -1,0 +1,39 @@
+TOTE TRACKER - AUTOMATIC USB BACKUP (Windows)
+=============================================
+
+WHAT IT DOES
+  Once a day, whenever your USB stick is plugged into this PC, it saves a complete
+  Tote Tracker backup to the stick: all totes and items, a spreadsheet, and your scan
+  photos. It keeps the last 30 days and deletes older backups automatically.
+  It checks every hour, silently - no windows pop up.
+
+INSTALL (one time)
+  1. Plug in your USB stick.
+  2. Right-click the downloaded zip -> "Extract All..." -> Extract.
+     (Don't run it from inside the zip.)
+  3. In the extracted folder, double-click  INSTALL.bat
+     - If Windows says "Windows protected your PC": click "More info" -> "Run anyway".
+  4. It creates a "ToteTrackerBackups" folder on the stick and makes your first
+     backup right away. When it says "All set!", press any key. Done.
+
+YOUR BACKUPS
+  On the USB stick:  ToteTrackerBackups\tote-tracker-backup-YYYY-MM-DD.zip
+  Each zip has:      tote-inventory.csv (spreadsheet), tote-tracker-data.json
+                     (complete data), photos\ (scan photos)
+
+OTHER BUTTONS
+  BACKUP-NOW.bat   Make a backup immediately (even if one was made today).
+  UNINSTALL.bat    Turn automatic backup off. Backups already on the stick are kept.
+
+USING A DIFFERENT USB STICK
+  Just create a folder named  ToteTrackerBackups  on the new stick.
+
+IF SOMETHING GOES WRONG
+  Look at the log:  %LOCALAPPDATA%\ToteTrackerBackup\backup.log
+  (Paste that path into the File Explorer address bar.)
+  Send Claude a screenshot of the last few lines.
+
+KEEP IT PRIVATE
+  ToteTrackerBackup.ps1 contains your private backup key, and the backups contain
+  user email addresses. Don't share them. If the key ever leaks, ask Claude to
+  replace it - the old one stops working immediately.
