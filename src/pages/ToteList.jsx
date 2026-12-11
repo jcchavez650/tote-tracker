@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useLang } from '../context/LangContext.jsx';
 import { supabase } from '../lib/supabase.js';
 import LangToggle from '../components/LangToggle.jsx';
+import InstallBanner from '../components/InstallBanner.jsx';
 
 const ALL_TAGS = ['Garage', 'Kitchen', 'Bedroom', 'Office', 'Holiday', 'Tools', 'Clothes', 'Sports', 'Electronics', 'Other'];
 
@@ -127,6 +128,8 @@ export default function ToteList({ theme, onToggleTheme }) {
           <button className="btn btn-primary btn-sm" onClick={() => setShowModal(true)}>{t('list.newTote')}</button>
         </div>
       )}
+
+      <InstallBanner />
 
       {/* User bar */}
       <div className="user-bar mobile-only">

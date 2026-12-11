@@ -153,6 +153,13 @@ export const STRINGS = {
     'share.noMatches': 'No items match “{q}”',
     'share.updated': 'Updated {date}',
     'share.poweredBy': 'Powered by Tote Tracker',
+
+    // Install (PWA)
+    'install.title': 'Install Tote Tracker',
+    'install.body': 'Add it to your home screen and open it like a regular app.',
+    'install.iosBody': 'On iPhone: tap the Share button, then “Add to Home Screen.”',
+    'install.button': 'Install',
+    'install.dismiss': 'Not now',
   },
 
   es: {
@@ -306,6 +313,13 @@ export const STRINGS = {
     'share.noMatches': 'Ningún artículo coincide con “{q}”',
     'share.updated': 'Actualizado {date}',
     'share.poweredBy': 'Con tecnología de Tote Tracker',
+
+    // Install (PWA)
+    'install.title': 'Instalar Tote Tracker',
+    'install.body': 'Agrégala a tu pantalla de inicio y ábrela como una app normal.',
+    'install.iosBody': 'En iPhone: toca el botón Compartir y luego “Agregar a inicio”.',
+    'install.button': 'Instalar',
+    'install.dismiss': 'Ahora no',
   },
 };
 
