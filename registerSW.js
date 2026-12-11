@@ -1,0 +1,1 @@
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/tote-tracker/sw.js', { scope: '/tote-tracker/' })})}
